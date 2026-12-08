@@ -37,7 +37,7 @@ def plot_learning_curves(results: pd.DataFrame) -> None:
     """
     plots = [
         ("acc_mean", "acc_std", "Accuracy", "learning_curve_accuracy.pdf"),
-        ("f1_mean", "f1_std", "F1-Score (macro)", "learning_curve_f1.pdf"),
+        ("f1_mean", "f1_std", "Macro-F1-Score", "learning_curve_f1.pdf"),
     ]
 
     approaches = [
@@ -46,7 +46,7 @@ def plot_learning_curves(results: pd.DataFrame) -> None:
     ]
 
     for mean_col, std_col, label, filename in plots:
-        fig, ax = plt.subplots(figsize=(11, 5))
+        fig, ax = plt.subplots(figsize=(5.5, 2.8))
 
         for approach, color, name in approaches:
             sub = results[results["approach"] == approach].sort_values("fraction")
@@ -75,6 +75,54 @@ def plot_learning_curves(results: pd.DataFrame) -> None:
         ax.set_xlabel("Anteil der Trainingsdaten (Anzahl Artikel)")
         ax.set_ylabel(label)
         ax.yaxis.set_major_formatter(FuncFormatter(lambda v, _: f"{v:.0%}".replace(".", ",")))
+        ax.grid(alpha=0.3)
+        ax.legend()
+
+        fig.tight_layout()
+        fig.savefig(RESULTS_DIR / filename)
+        plt.close(fig)
+
+# -------------------- PLOT: STREUUNG --------------------
+def plot_std_curves(results: pd.DataFrame) -> None:
+    """
+    plots the standard deviation across the 3 seeds per approach and training size,
+    one figure for accuracy and one for f1. same log x-axis as the learning curves.
+    """
+    plots = [
+        ("acc_std", "Standardabweichung der Accuracy", "std_accuracy.pdf"),
+        ("f1_std", "Standardabweichung des Macro-F1-Scores", "std_f1.pdf"),
+    ]
+
+    approaches = [
+        ("classic", "tab:blue", "TF-IDF + Log. Reg."),
+        ("bert", "tab:orange", "BERT (gbert-base)"),
+    ]
+
+    for std_col, label, filename in plots:
+        fig, ax = plt.subplots(figsize=(5.5, 2.8))
+
+        for approach, color, name in approaches:
+            sub = results[results["approach"] == approach].sort_values("fraction")
+            ax.plot(sub["fraction"].values, sub[std_col].values,
+                    marker="o", color=color, label=name)
+
+        ax.set_xscale("log")
+
+        all_fractions = sorted(results["fraction"].unique())
+        label_at = [0.005, 0.01, 0.02, 0.05, 0.10, 0.25, 0.50, 1.00]
+
+        n_by_fraction = results.set_index("fraction")["n_train"].to_dict()
+
+        ax.set_xticks(all_fractions)
+        ax.set_xticklabels([
+            f"{f:.1%}\n({n_by_fraction[f]})".replace(".", ",") if f in label_at else ""
+            for f in all_fractions
+        ])
+        ax.minorticks_off()
+
+        ax.set_xlabel("Anteil der Trainingsdaten (Anzahl Artikel)")
+        ax.set_ylabel(label)
+        ax.yaxis.set_major_formatter(FuncFormatter(lambda v, _: f"{v:.1%}".replace(".", ",")))
         ax.grid(alpha=0.3)
         ax.legend()
 
@@ -118,5 +166,6 @@ def build_tables(results: pd.DataFrame) -> None:
 # -------------------- TEStING --------------------
 if __name__ == "__main__":
     results = load_results()
-    build_tables(results)
+    #build_tables(results)
     plot_learning_curves(results)
+    plot_std_curves(results)
