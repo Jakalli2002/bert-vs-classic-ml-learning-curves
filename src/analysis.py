@@ -79,7 +79,7 @@ def plot_learning_curves(results: pd.DataFrame) -> None:
         ax.legend()
 
         fig.tight_layout()
-        fig.savefig(RESULTS_DIR / filename)
+        fig.savefig(RESULTS_DIR / filename.replace(".pdf", ".png"), dpi=150)
         plt.close(fig)
 
 # -------------------- PLOT: STREUUNG --------------------
